@@ -149,7 +149,7 @@ export default function InventoryPage() {
               </svg>
             </Link>
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-green-800">📦 Kitchen Inventory</h1>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-green-800">📦 HomeEase Inventory</h1>
               <p className="text-xs sm:text-sm text-green-600 mt-1">Track your fresh ingredients</p>
             </div>
           </div>

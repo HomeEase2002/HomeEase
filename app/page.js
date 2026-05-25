@@ -20,7 +20,7 @@ export default function Home() {
             </div>
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold bg-gradient-to-r from-orange-600 via-red-600 to-pink-600 bg-clip-text text-transparent mb-4 sm:mb-6">
-            HomeEase Kitchen
+            HomeEase
           </h1>
           <p className="text-xl sm:text-2xl lg:text-3xl text-gray-700 mb-4 sm:mb-6 font-semibold">
             🍳 Your Smart Kitchen Companion 🥘

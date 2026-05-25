@@ -115,7 +115,7 @@ export default function ShoppingPage() {
               </svg>
             </Link>
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-amber-800">🛒 Shopping List</h1>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-amber-800">🛒 HomeEase Shopping</h1>
               <p className="text-xs sm:text-sm text-amber-600 mt-1">Never forget what to buy</p>
             </div>
           </div>

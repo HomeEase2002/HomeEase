@@ -172,7 +172,7 @@ export default function RecipesPage() {
               </svg>
             </Link>
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-orange-800">📖 Recipes</h1>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-orange-800">📖 HomeEase Recipes</h1>
               <p className="text-xs sm:text-sm text-orange-600 mt-1">Discover delicious dishes</p>
             </div>
           </div>
