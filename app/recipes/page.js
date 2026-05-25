@@ -22,10 +22,76 @@ export default function RecipesPage() {
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
+  const [aiRecipes, setAiRecipes] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
+  const [recipeDetails, setRecipeDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (inventory.length > 0) {
+      fetchAIRecipes();
+    }
+  }, [inventory]);
+
+  async function fetchAIRecipes() {
+    setAiLoading(true);
+    try {
+      const inventoryList = inventory.map(item => item.name).join(', ');
+      const prompt = `I have these ingredients: ${inventoryList}. 
+      
+      Give me ONLY a simple numbered list of 5-10 dish names that can be made using ONLY these ingredients. 
+      Do not include any ingredients not in this list.
+      Format: Just numbers and dish names, nothing else.
+      Example:
+      1. Dish Name One
+      2. Dish Name Two`;
+      
+      const response = await getRecipeSuggestions(prompt);
+      
+      // Parse the response to extract dish names
+      const lines = response.split('\n').filter(line => line.trim());
+      const dishNames = lines
+        .filter(line => /^\d+\./.test(line.trim()))
+        .map(line => line.replace(/^\d+\.\s*/, '').trim());
+      
+      setAiRecipes(dishNames);
+    } catch (error) {
+      console.error('Error fetching AI recipes:', error);
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function fetchRecipeDetails(dishName) {
+    setSelectedRecipe(dishName);
+    setDetailsLoading(true);
+    try {
+      const inventoryList = inventory.map(item => item.name).join(', ');
+      const prompt = `Give me the complete recipe for "${dishName}" using ONLY these ingredients: ${inventoryList}.
+      
+      Format your response exactly like this:
+      Ingredients:
+      - ingredient 1
+      - ingredient 2
+      
+      Instructions:
+      1. Step one
+      2. Step two`;
+      
+      const response = await getRecipeSuggestions(prompt);
+      setRecipeDetails(response);
+    } catch (error) {
+      console.error('Error fetching recipe details:', error);
+      setRecipeDetails('Error loading recipe details. Please try again.');
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
 
   async function fetchData() {
     try {
@@ -135,7 +201,17 @@ export default function RecipesPage() {
 
     try {
       const inventoryList = inventory.map(item => `${item.name} (${item.quantity}g)`).join(', ');
-      const prompt = `I have these ingredients in my kitchen: ${inventoryList}. ${userMessage}. Please suggest a recipe with ingredients and instructions.`;
+      const prompt = `I have ONLY these ingredients in my kitchen: ${inventoryList}. 
+      
+      Please suggest recipes that can be made ONLY with these available ingredients. 
+      Do not suggest any recipe that requires ingredients not in this list.
+      
+      Format your response as a numbered list of recipe names only, like:
+      1. Recipe Name 1
+      2. Recipe Name 2
+      3. Recipe Name 3
+      
+      Keep it simple - just the recipe names that can be made with the available ingredients.`;
       
       const response = await getRecipeSuggestions(prompt);
       setChatMessages(prev => [...prev, { role: 'assistant', content: response }]);
@@ -183,12 +259,6 @@ export default function RecipesPage() {
             >
               💬 AI Assistant
             </button>
-            <button
-              onClick={() => setShowModal(true)}
-              className="bg-gradient-to-r from-orange-600 to-red-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl hover:from-orange-700 hover:to-red-700 transition-all font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 text-sm sm:text-base"
-            >
-              + Add Recipe
-            </button>
           </div>
         </div>
 
@@ -215,6 +285,71 @@ export default function RecipesPage() {
             ✨ Can Make Now
           </button>
         </div>
+
+        {/* AI Generated Recipes Section */}
+        {aiLoading ? (
+          <div className="bg-gradient-to-br from-white to-purple-50 rounded-3xl shadow-2xl p-8 text-center border-4 border-purple-200 mb-8">
+            <div className="text-6xl mb-4 animate-spin">🤖</div>
+            <h3 className="text-2xl font-bold text-purple-800 mb-2">AI is thinking...</h3>
+            <p className="text-gray-600">Generating recipe suggestions based on your inventory</p>
+          </div>
+        ) : aiRecipes.length > 0 && (
+          <div className="bg-gradient-to-br from-white to-purple-50 rounded-3xl shadow-2xl p-6 sm:p-8 border-4 border-purple-200 mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-purple-800 mb-4 flex items-center gap-2">
+              <span className="text-3xl">🤖</span> AI Suggested Recipes
+            </h2>
+            <p className="text-gray-600 mb-6 text-sm sm:text-base">
+              Click on any dish to see the full recipe with your available ingredients
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {aiRecipes.map((dishName, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => fetchRecipeDetails(dishName)}
+                  className="bg-gradient-to-r from-purple-100 to-pink-100 p-4 rounded-xl hover:from-purple-200 hover:to-pink-200 transition-all shadow-lg hover:shadow-xl transform hover:scale-105 text-left border-2 border-purple-300"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl">🍽️</span>
+                    <h3 className="text-lg font-bold text-purple-900">{dishName}</h3>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Recipe Details Modal */}
+        {selectedRecipe && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-8 max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-800">{selectedRecipe}</h2>
+                <button
+                  onClick={() => {
+                    setSelectedRecipe(null);
+                    setRecipeDetails(null);
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              {detailsLoading ? (
+                <div className="text-center py-12">
+                  <div className="text-6xl mb-4 animate-spin">⏳</div>
+                  <p className="text-gray-600">Loading recipe details...</p>
+                </div>
+              ) : recipeDetails ? (
+                <div className="prose max-w-none">
+                  <pre className="whitespace-pre-wrap text-gray-800 font-sans">{recipeDetails}</pre>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        )}
 
         {/* Recipes Grid */}
         {loading ? (
@@ -442,6 +577,7 @@ export default function RecipesPage() {
                   className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   placeholder="Ask for recipe suggestions..."
                   disabled={chatLoading}
+                  style={{ color: 'black' }}
                 />
                 <button
                   onClick={sendChatMessage}
